@@ -1,0 +1,6 @@
+{
+  "name": "Cuckoo",
+  "description": "面向 NeoClock 32×8 点阵时钟的原生 Android 控制端，采用晨光白亮色 iOS 玻璃拟态设计，支持 mDNS 发现、SoftAP 配网、点阵实时预览、显示设置、应用编排、天气、图标库与通知队列管理。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

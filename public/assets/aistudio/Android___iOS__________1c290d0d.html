@@ -1,0 +1,215 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Android &amp; iOS 桌面图标适配规范 — Cuckoo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f7fedfda70b90eb8===../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1A1B23',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2F3038',
+        'on-primary-container': '#F1EFFA',
+        'secondary': '#57534E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E8E1DB',
+        'on-secondary-container': '#33302C',
+        'tertiary': '#984910',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFDBC9',
+        'on-tertiary-container': '#542200',
+        'error': '#9E3F4E',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDADC',
+        'on-error-container': '#782232',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F7F6F3',
+        'on-background': '#1A1B23',
+        'surface': '#F7F6F3',
+        'surface-dim': '#E2DFD7',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F1EFEA',
+        'surface-container': '#EAE7E0',
+        'surface-container-high': '#E2DFD7',
+        'surface-container-highest': '#DAD6CD',
+        'on-surface': '#1A1B23',
+        'surface-variant': '#E5E1DA',
+        'on-surface-variant': '#52504C',
+        'outline': '#6B6863',
+        'outline-variant': '#D4D0C8',
+        'inverse-surface': '#1A1B23',
+        'inverse-on-surface': '#F7F6F3',
+        'inverse-primary': '#E3E1EC',
+        'matrix-black': '#050609',
+        'on-matrix-black': '#F8FAFC',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '15px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    .ios-squircle {
+      border-radius: 22.37%;
+    }
+    .android-squircle {
+      border-radius: 28%;
+    }
+    .android-teardrop {
+      border-radius: 50% 50% 50% 14%;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased p-gutter-xl">
+  <div class="w-full max-w-3xl mx-auto flex flex-col gap-gutter-lg">
+
+    <!-- 标题 -->
+    <div class="flex items-center justify-between border-b border-outline-variant/50 pb-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Cuckoo 桌面图标 · Android &amp; iOS 适配预览</h1>
+        <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+          满铺底色 + 66% 安全区居中像素图形，兼容 Android Adaptive Icon 多种裁切与 iOS 圆角规范
+        </p>
+      </div>
+      <span class="rounded-full bg-surface-container-low border border-outline-variant/50 px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">1024px / 108dp</span>
+    </div>
+
+    <!-- iOS 适配预览 -->
+    <section class="rounded-xl bg-surface-container-lowest/90 border border-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">iOS App Icon (Squircle 22.37%)</h2>
+        <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">浅色默认 / 深色外观</span>
+      </div>
+
+      <div class="grid grid-cols-4 gap-gutter-md items-end">
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCMFfz3LnAk5mbpOsy6lLji2sCRa-KceEedDmkocPzY5c1IbKpeB1uPiGJZ2GVdZp41dvWggAwmuYXsgp0OhPV59cnuAApRP6pAnnxnZBsh1YOfYGDcdtBK_015BormPAnZ5HAkyt35ZW1xkVJdM_SphK4z4EjthwC1fPsuOMvuH70ocTtpLzzNohnYiyW2oopBM5Ykvtqs7kP75B7Bog-fQw8NZf9W7K2sRNnh3n-5Jjrvqs0BK6wPH0xQM8G3SQ" alt="iOS 浅色桌面图标" class="w-24 h-24 object-cover ios-squircle shadow-md border border-outline-variant/40" data-stitch-original-src="0159e37b75c2f06b===../images/cuckoo_icon_alabaster.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">浅色默认 (1024)</span>
+        </div>
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBUfrxNyNLsQObeAoAtbPZM1HADGydl3gytIbfoZZufnIR1swgZy0ZOev89gHDQkjRF5StXkZQ1rqx4V_eOxXE9GWv2bUh9_yGSW1kZlMGywfFT6aJV54g1fkvxoJniDJJWEY5VRvCs-ROvoMEiMHjqXn2ORG5GxH9O9dcyw2IoetpmnJ5wOg_DazTp6nVWfBGldm9uPwGeAzBosre9OtipC9dS_Il7bgw-BaZ5hu0sRNl2_bT-bPpPhPEmqYncRA" alt="iOS 深色桌面图标" class="w-24 h-24 object-cover ios-squircle shadow-md border border-outline-variant/40" data-stitch-original-src="34a7f8d92f41d1c9===../images/cuckoo_icon_obsidian.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">深色外观 (Dark)</span>
+        </div>
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBUfrxNyNLsQObeAoAtbPZM1HADGydl3gytIbfoZZufnIR1swgZy0ZOev89gHDQkjRF5StXkZQ1rqx4V_eOxXE9GWv2bUh9_yGSW1kZlMGywfFT6aJV54g1fkvxoJniDJJWEY5VRvCs-ROvoMEiMHjqXn2ORG5GxH9O9dcyw2IoetpmnJ5wOg_DazTp6nVWfBGldm9uPwGeAzBosre9OtipC9dS_Il7bgw-BaZ5hu0sRNl2_bT-bPpPhPEmqYncRA" alt="60pt 桌面尺寸" class="w-14 h-14 object-cover ios-squircle shadow-sm" data-stitch-original-src="34a7f8d92f41d1c9===../images/cuckoo_icon_obsidian.jpg">
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">60pt 桌面</span>
+        </div>
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCMFfz3LnAk5mbpOsy6lLji2sCRa-KceEedDmkocPzY5c1IbKpeB1uPiGJZ2GVdZp41dvWggAwmuYXsgp0OhPV59cnuAApRP6pAnnxnZBsh1YOfYGDcdtBK_015BormPAnZ5HAkyt35ZW1xkVJdM_SphK4z4EjthwC1fPsuOMvuH70ocTtpLzzNohnYiyW2oopBM5Ykvtqs7kP75B7Bog-fQw8NZf9W7K2sRNnh3n-5Jjrvqs0BK6wPH0xQM8G3SQ" alt="29pt 设置尺寸" class="w-9 h-9 object-cover ios-squircle shadow-sm border border-outline-variant/40" data-stitch-original-src="0159e37b75c2f06b===../images/cuckoo_icon_alabaster.jpg">
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">29pt 设置</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Android Adaptive Icon 多种裁切预览 -->
+    <section class="rounded-xl bg-surface-container-lowest/90 border border-outline-variant/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Android Adaptive Icon (108dp + 66dp 安全区)</h2>
+        <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">ic_launcher_foreground / background</span>
+      </div>
+
+      <div class="grid grid-cols-5 gap-gutter-md items-center">
+        <!-- 安全区参考 -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <div class="relative w-20 h-20 rounded-md overflow-hidden border border-outline-variant/60">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBUfrxNyNLsQObeAoAtbPZM1HADGydl3gytIbfoZZufnIR1swgZy0ZOev89gHDQkjRF5StXkZQ1rqx4V_eOxXE9GWv2bUh9_yGSW1kZlMGywfFT6aJV54g1fkvxoJniDJJWEY5VRvCs-ROvoMEiMHjqXn2ORG5GxH9O9dcyw2IoetpmnJ5wOg_DazTp6nVWfBGldm9uPwGeAzBosre9OtipC9dS_Il7bgw-BaZ5hu0sRNl2_bT-bPpPhPEmqYncRA" alt="108dp 原始画布与 66dp 安全区" class="w-full h-full object-cover" data-stitch-original-src="34a7f8d92f41d1c9===../images/cuckoo_icon_obsidian.jpg">
+            <div class="absolute inset-3 rounded-full border border-dashed border-on-primary/70 pointer-events-none"></div>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">66dp 安全区</span>
+        </div>
+
+        <!-- 圆形 Circle -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBUfrxNyNLsQObeAoAtbPZM1HADGydl3gytIbfoZZufnIR1swgZy0ZOev89gHDQkjRF5StXkZQ1rqx4V_eOxXE9GWv2bUh9_yGSW1kZlMGywfFT6aJV54g1fkvxoJniDJJWEY5VRvCs-ROvoMEiMHjqXn2ORG5GxH9O9dcyw2IoetpmnJ5wOg_DazTp6nVWfBGldm9uPwGeAzBosre9OtipC9dS_Il7bgw-BaZ5hu0sRNl2_bT-bPpPhPEmqYncRA" alt="Android 圆形裁切" class="w-20 h-20 object-cover rounded-full shadow-sm" data-stitch-original-src="34a7f8d92f41d1c9===../images/cuckoo_icon_obsidian.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">圆形 Circle</span>
+        </div>
+
+        <!-- 超椭圆 Squircle -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCMFfz3LnAk5mbpOsy6lLji2sCRa-KceEedDmkocPzY5c1IbKpeB1uPiGJZ2GVdZp41dvWggAwmuYXsgp0OhPV59cnuAApRP6pAnnxnZBsh1YOfYGDcdtBK_015BormPAnZ5HAkyt35ZW1xkVJdM_SphK4z4EjthwC1fPsuOMvuH70ocTtpLzzNohnYiyW2oopBM5Ykvtqs7kP75B7Bog-fQw8NZf9W7K2sRNnh3n-5Jjrvqs0BK6wPH0xQM8G3SQ" alt="Android 超椭圆裁切" class="w-20 h-20 object-cover android-squircle shadow-sm border border-outline-variant/40" data-stitch-original-src="0159e37b75c2f06b===../images/cuckoo_icon_alabaster.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">超椭圆</span>
+        </div>
+
+        <!-- 圆角矩形 -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBUfrxNyNLsQObeAoAtbPZM1HADGydl3gytIbfoZZufnIR1swgZy0ZOev89gHDQkjRF5StXkZQ1rqx4V_eOxXE9GWv2bUh9_yGSW1kZlMGywfFT6aJV54g1fkvxoJniDJJWEY5VRvCs-ROvoMEiMHjqXn2ORG5GxH9O9dcyw2IoetpmnJ5wOg_DazTp6nVWfBGldm9uPwGeAzBosre9OtipC9dS_Il7bgw-BaZ5hu0sRNl2_bT-bPpPhPEmqYncRA" alt="Android 圆角矩形裁切" class="w-20 h-20 object-cover rounded-xl shadow-sm" data-stitch-original-src="34a7f8d92f41d1c9===../images/cuckoo_icon_obsidian.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">圆角矩形</span>
+        </div>
+
+        <!-- 水滴 Teardrop -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCMFfz3LnAk5mbpOsy6lLji2sCRa-KceEedDmkocPzY5c1IbKpeB1uPiGJZ2GVdZp41dvWggAwmuYXsgp0OhPV59cnuAApRP6pAnnxnZBsh1YOfYGDcdtBK_015BormPAnZ5HAkyt35ZW1xkVJdM_SphK4z4EjthwC1fPsuOMvuH70ocTtpLzzNohnYiyW2oopBM5Ykvtqs7kP75B7Bog-fQw8NZf9W7K2sRNnh3n-5Jjrvqs0BK6wPH0xQM8G3SQ" alt="Android 水滴裁切" class="w-20 h-20 object-cover android-teardrop shadow-sm border border-outline-variant/40" data-stitch-original-src="0159e37b75c2f06b===../images/cuckoo_icon_alabaster.jpg">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">水滴形</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+
+</body></html>

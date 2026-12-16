@@ -1,0 +1,206 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社区 (Pearl Satin) — Cuckoo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matrix-bg': '#050609',
+            'matrix-led-amber': '#FFB020',
+            'matrix-led-cyan': '#38BDF8',
+            'matrix-led-off': '#19191B',
+            'pearl-bg': '#F6F5F2',
+            'pearl-orb-1': '#EAE7E0',
+            'pearl-orb-2': '#E4E4E7',
+            'glass-white': '#FFFFFF',
+            'pearl-ink': '#18181B',
+            'pearl-muted': '#52525B',
+            'pearl-border': '#D4D4D8',
+            'pearl-primary': '#27272A',
+            'pearl-on-primary': '#FFFFFF',
+            'pearl-success': '#15803D',
+            'pearl-amber': '#D97706'
+          },
+          fontFamily: {
+            'headline': ['"Poppins"', 'sans-serif'],
+            'body': ['"Commissioner"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-pearl-bg text-pearl-ink font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-pearl-bg flex flex-col relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <div class="pointer-events-none absolute -top-12 -right-12 w-72 h-72 rounded-full bg-pearl-orb-1/90 blur-3xl" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute top-80 -left-16 w-72 h-72 rounded-full bg-pearl-orb-2/90 blur-3xl" aria-hidden="true"></div>
+
+    <!-- Compact Top Toolbar -->
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2 bg-pearl-bg/65 backdrop-blur-xl">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" aria-label="切换设备 NeoClock_a4f21c" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-glass-white/75 backdrop-blur-2xl border border-glass-white text-sm shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-pearl-success shrink-0" aria-hidden="true"></span>
+          <span class="font-mono text-xs text-pearl-ink">NeoClock_a4f21c</span>
+          <span class="text-xs font-semibold text-pearl-success">在线</span>
+          <span class="material-symbols-outlined text-base text-pearl-muted" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-label="系统与维护设置" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-glass-white/75 backdrop-blur-2xl border border-glass-white text-pearl-ink shadow-sm">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">settings</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="relative z-10 flex-1 px-4 pt-1 pb-24 flex flex-col gap-3">
+
+      <!-- 1. Search & Category Filter Pills -->
+      <section aria-label="社区筛选" class="flex flex-col gap-2">
+        <div class="flex items-center gap-2 rounded-2xl bg-glass-white/75 backdrop-blur-2xl border border-glass-white px-3 py-2 shadow-sm">
+          <span class="material-symbols-outlined text-lg text-pearl-muted shrink-0" aria-hidden="true">search</span>
+          <input type="text" aria-label="搜索社区作品" placeholder="搜索像素表盘、NCI2 图标包或配色…" class="w-full bg-transparent border-0 p-0 text-sm text-pearl-ink placeholder:text-pearl-muted focus:ring-0">
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" class="shrink-0 px-3 py-1.5 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold">全部</button>
+          <button type="button" class="shrink-0 px-3 py-1.5 rounded-full bg-glass-white/75 border border-glass-white text-pearl-ink text-xs font-medium shadow-sm">像素表盘</button>
+          <button type="button" class="shrink-0 px-3 py-1.5 rounded-full bg-glass-white/75 border border-glass-white text-pearl-ink text-xs font-medium shadow-sm">NCI2 图标包</button>
+          <button type="button" class="shrink-0 px-3 py-1.5 rounded-full bg-glass-white/75 border border-glass-white text-pearl-ink text-xs font-medium shadow-sm">配色方案</button>
+        </div>
+      </section>
+
+      <!-- 2. Featured Community Matrix Creation -->
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold flex items-center justify-center shrink-0">L</span>
+            <div class="flex flex-col">
+              <h2 class="text-sm font-semibold text-pearl-ink">复古琥珀时钟 · Retro Amber</h2>
+              <span class="text-xs text-pearl-muted">@lin_pixel · 1,240 次应用</span>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-glass-white/80 border border-pearl-border/60 text-xs font-medium text-pearl-ink">热门</span>
+        </div>
+
+        <div role="img" aria-label="复古琥珀时钟 32乘8点阵预览" class="w-full rounded-xl bg-matrix-bg p-2.5 border border-glass-white/60 shadow-inner">
+          <div id="community-matrix-1" class="grid gap-0.5 w-full aspect-[4/1]" style="grid-template-columns: repeat(32, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-xs text-pearl-muted">24h · 琥珀金 #FFB020</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="px-3 py-1.5 rounded-full bg-glass-white/80 border border-pearl-border/60 text-xs font-medium text-pearl-ink">预览</button>
+            <button type="button" class="px-3.5 py-1.5 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold">一键应用</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Community NCI2 Icon Pack -->
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-pearl-orb-1 border border-pearl-border text-pearl-ink text-xs font-semibold flex items-center justify-center shrink-0">M</span>
+            <div class="flex flex-col">
+              <h2 class="text-sm font-semibold text-pearl-ink">极简气象站图标包 · 18 枚</h2>
+              <span class="text-xs text-pearl-muted">@momo_design · 860 次导入</span>
+            </div>
+          </div>
+          <span class="font-mono text-xs text-pearl-muted">NCI2</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <div class="rounded-xl bg-matrix-bg p-2.5 flex items-center justify-center">
+            <span class="material-symbols-outlined text-xl text-matrix-led-amber" aria-hidden="true">wb_sunny</span>
+          </div>
+          <div class="rounded-xl bg-matrix-bg p-2.5 flex items-center justify-center">
+            <span class="material-symbols-outlined text-xl text-matrix-led-cyan" aria-hidden="true">rainy</span>
+          </div>
+          <div class="rounded-xl bg-matrix-bg p-2.5 flex items-center justify-center">
+            <span class="material-symbols-outlined text-xl text-glass-white" aria-hidden="true">air</span>
+          </div>
+          <div class="rounded-xl bg-matrix-bg p-2.5 flex items-center justify-center">
+            <span class="material-symbols-outlined text-xl text-matrix-led-amber" aria-hidden="true">raven</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-pearl-muted">适配 Weather / Wind / Cuckoo</span>
+          <button type="button" class="px-3.5 py-1.5 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold">导入图标库</button>
+        </div>
+      </article>
+
+      <!-- 4. Community Preset Card -->
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-pearl-orb-2 border border-pearl-border text-pearl-ink text-xs font-semibold flex items-center justify-center shrink-0">K</span>
+            <div class="flex flex-col">
+              <h2 class="text-sm font-semibold text-pearl-ink">安静桌面轮换方案</h2>
+              <span class="text-xs text-pearl-muted">@kaito_lab · Time + Date + Weather</span>
+            </div>
+          </div>
+          <button type="button" class="shrink-0 px-3.5 py-1.5 rounded-full bg-glass-white/85 border border-pearl-border/70 text-xs font-semibold text-pearl-ink">应用配置</button>
+        </div>
+        <p class="text-xs text-pearl-muted">15s 慢速轮换，22:00 后自动降至亮度 15，适合夜间书桌使用。</p>
+      </article>
+
+      <!-- 5. Share My Setup -->
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-pearl-bg border border-pearl-border/60 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-lg text-pearl-ink" aria-hidden="true">ios_share</span>
+          </span>
+          <div class="flex flex-col">
+            <h2 class="text-sm font-semibold text-pearl-ink">分享我的配置</h2>
+            <span class="text-xs text-pearl-muted">打包当前轮换顺序与 NCI2 图标</span>
+          </div>
+        </div>
+        <button type="button" class="shrink-0 px-3.5 py-2 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold">发布</button>
+      </article>
+    </main>
+
+    <!-- Floating Pill Tab Bar (社区 active with borderless smoky-gray glass pill) -->
+    <nav aria-label="主导航" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-40 rounded-full bg-glass-white/80 backdrop-blur-2xl border border-glass-white shadow-md p-1.5">
+      <ul class="grid grid-cols-4 gap-1">
+        <li><a href="#display" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span><span class="text-xs font-medium">显示</span></a></li>
+        <li><a href="#community" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded-full bg-pearl-border/55 backdrop-blur-xl text-pearl-ink"><span class="material-symbols-outlined text-lg text-pearl-ink" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span><span class="text-xs font-semibold text-pearl-ink">社区</span></a></li>
+        <li><a href="#apps" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">apps</span><span class="text-xs font-medium">应用</span></a></li>
+        <li><a href="#notifications" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">notifications</span><span class="text-xs font-medium">通知</span></a></li>
+      </ul>
+    </nav>
+  </div>
+  <script>
+    (function () {
+      var grid = document.getElementById('community-matrix-1');
+      if (!grid) return;
+      var bitmap = [
+        '..AAAA..........................',
+        '.AAAAAA...AAA...A....AAA...AAA..',
+        'AA....AA....A...A...A...A.A...A.',
+        'AA....AA..AAA...A.A.A...A.A...A.',
+        'AA....AA.A......A...A...A.A...A.',
+        '.AAAAAA...AAA...A.A..AAA...AAA..',
+        '..AAAA..........................',
+        '................................'
+      ];
+      var frag = document.createDocumentFragment();
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 32; x++) {
+          var ch = bitmap[y][x] || '.';
+          var cell = document.createElement('div');
+          cell.className = 'rounded-sm ' + (ch === 'A' ? 'bg-matrix-led-amber' : 'bg-matrix-led-off');
+          frag.appendChild(cell);
+        }
+      }
+      grid.appendChild(frag);
+    })();
+  </script>
+
+
+</body></html>

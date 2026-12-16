@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Concept: 珍珠白磨砂 (Pearl Satin) — Cuckoo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matrix-bg': '#050609',
+            'matrix-led-amber': '#FFB020',
+            'matrix-led-off': '#19191B',
+            'pearl-bg': '#F6F5F2',
+            'pearl-orb-1': '#EAE7E0',
+            'pearl-orb-2': '#E4E4E7',
+            'glass-white': '#FFFFFF',
+            'pearl-ink': '#18181B',
+            'pearl-muted': '#52525B',
+            'pearl-border': '#D4D4D8',
+            'pearl-primary': '#27272A',
+            'pearl-on-primary': '#FFFFFF',
+            'pearl-success': '#15803D'
+          },
+          fontFamily: {
+            'headline': ['"Poppins"', 'sans-serif'],
+            'body': ['"Commissioner"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-pearl-bg text-pearl-ink font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-pearl-bg flex flex-col relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Warm Pearl & Silver Ambient Orbs behind Frosted White Glass -->
+    <div class="pointer-events-none absolute -top-12 -right-12 w-72 h-72 rounded-full bg-pearl-orb-1/90 blur-3xl" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute top-80 -left-16 w-72 h-72 rounded-full bg-pearl-orb-2/90 blur-3xl" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute bottom-20 -right-12 w-64 h-64 rounded-full bg-pearl-orb-1/80 blur-3xl" aria-hidden="true"></div>
+
+    <!-- Compact Top Toolbar -->
+    <header class="sticky top-0 z-30 px-4 pt-3 pb-2 bg-pearl-bg/65 backdrop-blur-xl">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" aria-label="切换设备 NeoClock_a4f21c" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-glass-white/75 backdrop-blur-2xl border border-glass-white text-sm shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-pearl-success shrink-0" aria-hidden="true"></span>
+          <span class="font-mono text-xs text-pearl-ink">NeoClock_a4f21c</span>
+          <span class="text-xs font-semibold text-pearl-success">在线</span>
+          <span class="material-symbols-outlined text-base text-pearl-muted" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-label="系统与维护设置" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-glass-white/75 backdrop-blur-2xl border border-glass-white text-pearl-ink shadow-sm">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">settings</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="relative z-10 flex-1 px-4 pt-1 pb-24 flex flex-col gap-3">
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-pearl-primary" aria-hidden="true">grid_on</span>
+            <h2 class="text-sm font-semibold text-pearl-ink">点阵屏实时预览</h2>
+          </div>
+          <span class="text-xs text-pearl-muted tabular-nums">上次更新于 2 秒前</span>
+        </div>
+
+        <div role="img" aria-label="Cuckoo 32乘8点阵屏预览，当前显示时间 21:16" class="w-full rounded-xl bg-matrix-bg p-3 border border-glass-white/60 shadow-inner">
+          <div id="led-matrix-pearl" class="grid gap-0.5 w-full aspect-[4/1]" style="grid-template-columns: repeat(32, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));"></div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="text-xs text-pearl-muted">当前应用</span>
+            <span class="text-sm font-semibold text-pearl-ink">Time · 时钟</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" aria-label="上一个应用" class="w-9 h-9 rounded-full bg-glass-white/80 border border-pearl-border/60 flex items-center justify-center text-pearl-ink">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" aria-label="下一个应用" class="w-9 h-9 rounded-full bg-glass-white/80 border border-pearl-border/60 flex items-center justify-center text-pearl-ink">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button type="button" class="shrink-0 px-3 py-1 rounded-full bg-pearl-primary text-pearl-on-primary text-xs font-semibold">Time</button>
+          <button type="button" class="shrink-0 px-3 py-1 rounded-full bg-glass-white/75 border border-pearl-border/60 text-pearl-muted text-xs font-medium">Date</button>
+          <button type="button" class="shrink-0 px-3 py-1 rounded-full bg-glass-white/75 border border-pearl-border/60 text-pearl-muted text-xs font-medium">Cuckoo</button>
+          <button type="button" class="shrink-0 px-3 py-1 rounded-full bg-glass-white/75 border border-pearl-border/60 text-pearl-muted text-xs font-medium">Weather</button>
+          <button type="button" class="shrink-0 px-3 py-1 rounded-full bg-glass-white/75 border border-pearl-border/60 text-pearl-muted text-xs font-medium">Counter</button>
+        </div>
+      </article>
+
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg text-pearl-primary" aria-hidden="true">power_settings_new</span>
+            <div class="flex flex-col">
+              <span class="text-sm font-semibold text-pearl-ink">点阵屏电源</span>
+              <span class="text-xs text-pearl-muted">已开启 · 正常显示中</span>
+            </div>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-label="点阵屏电源开关" class="relative inline-flex h-7 w-12 items-center rounded-full bg-pearl-primary p-0.5">
+            <span class="inline-block h-6 w-6 translate-x-5 rounded-full bg-pearl-on-primary shadow-sm"></span>
+          </button>
+        </div>
+        <div class="h-px bg-pearl-border/60"></div>
+        <label class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-pearl-ink">屏幕亮度</span>
+            <span class="font-mono text-xs text-pearl-primary tabular-nums">180 / 255</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-base text-pearl-muted" aria-hidden="true">brightness_low</span>
+            <input type="range" min="0" max="255" value="180" class="w-full h-2 rounded-full bg-glass-white/80 accent-pearl-primary cursor-pointer">
+            <span class="material-symbols-outlined text-base text-pearl-muted" aria-hidden="true">brightness_high</span>
+          </div>
+          <span class="text-xs text-pearl-muted">实际输出亮度 180 · 夜间调光未触发</span>
+        </label>
+      </article>
+
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-pearl-primary" aria-hidden="true">campaign</span>
+            <h3 class="text-sm font-semibold text-pearl-ink">一键发送通知</h3>
+          </div>
+          <span class="font-mono text-xs text-pearl-muted tabular-nums">队列 1 / 6</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" aria-label="通知文本内容" placeholder="输入推送到点阵屏的文字…" class="flex-1 min-w-0 rounded-xl bg-glass-white/80 border border-pearl-border/70 px-3 py-2 text-sm text-pearl-ink placeholder:text-pearl-muted">
+          <button type="button" class="shrink-0 px-4 py-2 rounded-full bg-pearl-primary text-pearl-on-primary text-sm font-semibold">发送</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs text-pearl-muted">常用模板：</span>
+          <button type="button" class="px-2.5 py-1 rounded-full bg-glass-white/80 border border-pearl-border/60 text-xs text-pearl-ink">喝水提醒</button>
+          <button type="button" class="px-2.5 py-1 rounded-full bg-glass-white/80 border border-pearl-border/60 text-xs text-pearl-ink">快递到了</button>
+          <button type="button" class="px-2.5 py-1 rounded-full bg-glass-white/80 border border-pearl-border/60 text-xs text-pearl-ink">10分钟后开会</button>
+        </div>
+      </article>
+
+      <article class="rounded-2xl bg-glass-white/65 backdrop-blur-2xl border border-glass-white p-4 shadow-sm flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-pearl-ink">运行状态</h3>
+          <span class="font-mono text-xs text-pearl-muted">CST-8</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-xl bg-glass-white/75 p-3 flex flex-col gap-1 border border-glass-white">
+            <span class="text-xs text-pearl-muted">固件版本</span>
+            <span class="font-mono text-xs text-pearl-ink tabular-nums">cuckoo 0.1.0</span>
+          </div>
+          <div class="rounded-xl bg-glass-white/75 p-3 flex flex-col gap-1 border border-glass-white">
+            <span class="text-xs text-pearl-muted">局域网 IP</span>
+            <span class="font-mono text-xs text-pearl-ink tabular-nums">192.168.1.42</span>
+          </div>
+          <div class="rounded-xl bg-glass-white/75 p-3 flex flex-col gap-1 border border-glass-white">
+            <span class="text-xs text-pearl-muted">Wi-Fi 信号</span>
+            <span class="font-mono text-xs text-pearl-ink tabular-nums">-48 dBm · 极佳</span>
+          </div>
+          <div class="rounded-xl bg-glass-white/75 p-3 flex flex-col gap-1 border border-glass-white">
+            <span class="text-xs text-pearl-muted">运行时长</span>
+            <span class="font-mono text-xs text-pearl-ink tabular-nums">3天 14小时</span>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <nav aria-label="主导航" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-40 rounded-full bg-glass-white/80 backdrop-blur-2xl border border-glass-white shadow-md p-1.5">
+      <ul class="grid grid-cols-4 gap-1">
+        <li><a href="#home" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded-full bg-pearl-border/55 backdrop-blur-xl text-pearl-ink"><span class="material-symbols-outlined text-lg text-pearl-ink" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span><span class="text-xs font-semibold text-pearl-ink">总览</span></a></li>
+        <li><a href="#display" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">tune</span><span class="text-xs font-medium">显示</span></a></li>
+        <li><a href="#apps" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">apps</span><span class="text-xs font-medium">应用</span></a></li>
+        <li><a href="#notifications" class="flex flex-col items-center justify-center py-1 rounded-full text-pearl-muted"><span class="material-symbols-outlined text-lg" aria-hidden="true">notifications</span><span class="text-xs font-medium">通知</span></a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var grid = document.getElementById('led-matrix-pearl');
+      if (!grid) return;
+      var bitmap = [
+        '..AAAA..........................',
+        '.AAWWAA...WWW...W.....WWW...WWW.',
+        'AAWAAWAA....W...W....W.....W....',
+        'AAWAAWAA..WWW...W..W.WWWW..WWWW.',
+        'AAWWWWAA..W.....W....W..W..W..W.',
+        '.AAWWAA...WWW...W..W.WWWW..WWWW.',
+        '..AAAA..........................',
+        '................................'
+      ];
+      var frag = document.createDocumentFragment();
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 32; x++) {
+          var ch = bitmap[y][x] || '.';
+          var cell = document.createElement('div');
+          var color = 'bg-matrix-led-off';
+          if (ch === 'A') color = 'bg-matrix-led-amber';
+          else if (ch === 'W') color = 'bg-glass-white';
+          cell.className = 'rounded-sm ' + color;
+          frag.appendChild(cell);
+        }
+      }
+      grid.appendChild(frag);
+    })();
+  </script>
+
+
+</body></html>
