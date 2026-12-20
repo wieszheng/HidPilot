@@ -31,6 +31,7 @@ import com.example.data.ThemePreset
 import com.example.data.WeatherState
 import com.example.data.WifiProvisioningManager
 import com.example.data.WizardStep
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,17 +64,21 @@ data class WizardUiState(
 
 data class LametricUiState(
     val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val ready: Boolean = false,
     val error: String? = null,
     val stats: LametricStats = LametricStats(),
     val query: String = "",
     val typeFilter: LametricTypeFilter = LametricTypeFilter.ALL,
     val page: Int = 1,
-    val pageSize: Int = 24,
+    val pageSize: Int = 30,
     val totalMatched: Int = 0,
     val totalPages: Int = 1,
     val items: List<LametricCatalogItem> = emptyList()
-)
+) {
+    val hasMore: Boolean
+        get() = ready && items.size < totalMatched && page < totalPages
+}
 
 data class CuckooUiState(
     val initialized: Boolean = false,
@@ -861,8 +866,21 @@ class CuckooViewModel(application: Application) : AndroidViewModel(application) 
         searchLametricIcons(
             query = current.query,
             typeFilter = current.typeFilter,
-            page = current.page,
-            forceRefresh = forceRefresh
+            page = 1,
+            forceRefresh = forceRefresh,
+            append = false
+        )
+    }
+
+    fun loadMoreLametricIcons() {
+        val current = _uiState.value.lametric
+        if (!current.hasMore || current.isLoading || current.isLoadingMore) return
+        searchLametricIcons(
+            query = current.query,
+            typeFilter = current.typeFilter,
+            page = current.page + 1,
+            forceRefresh = false,
+            append = true
         )
     }
 
@@ -870,22 +888,26 @@ class CuckooViewModel(application: Application) : AndroidViewModel(application) 
         query: String = _uiState.value.lametric.query,
         typeFilter: LametricTypeFilter = _uiState.value.lametric.typeFilter,
         page: Int = 1,
-        forceRefresh: Boolean = false
+        forceRefresh: Boolean = false,
+        append: Boolean = false
     ) {
         lametricSearchJob?.cancel()
+        val isAppend = append && page > 1 && !forceRefresh
         _uiState.update {
+            val prev = it.lametric
             it.copy(
-                lametric = it.lametric.copy(
+                lametric = prev.copy(
                     query = query,
                     typeFilter = typeFilter,
-                    page = page,
-                    isLoading = !it.lametric.ready || forceRefresh,
+                    page = if (isAppend) prev.page else page,
+                    isLoading = if (isAppend) false else (!prev.ready || forceRefresh),
+                    isLoadingMore = isAppend,
                     error = null
                 )
             )
         }
         lametricSearchJob = viewModelScope.launch {
-            if (query.isNotBlank() && _uiState.value.lametric.ready) {
+            if (!isAppend && query.isNotBlank() && _uiState.value.lametric.ready) {
                 delay(140L)
             }
             try {
@@ -899,24 +921,42 @@ class CuckooViewModel(application: Application) : AndroidViewModel(application) 
                     pageSize = _uiState.value.lametric.pageSize
                 )
                 _uiState.update {
+                    val prev = it.lametric
+                    val mergedItems = if (isAppend && prev.query == query && prev.typeFilter == typeFilter) {
+                        val seenIds = HashSet<Int>(prev.items.size + result.items.size)
+                        val combined = ArrayList<LametricCatalogItem>(prev.items.size + result.items.size)
+                        for (item in prev.items) {
+                            if (seenIds.add(item.id)) combined += item
+                        }
+                        for (item in result.items) {
+                            if (seenIds.add(item.id)) combined += item
+                        }
+                        combined
+                    } else {
+                        result.items
+                    }
                     it.copy(
-                        lametric = it.lametric.copy(
+                        lametric = prev.copy(
                             isLoading = false,
+                            isLoadingMore = false,
                             ready = result.stats.ready,
                             error = null,
                             stats = result.stats,
                             page = result.page,
                             totalMatched = result.total,
                             totalPages = result.totalPages,
-                            items = result.items
+                            items = mergedItems
                         )
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         lametric = it.lametric.copy(
                             isLoading = false,
+                            isLoadingMore = false,
                             error = e.message ?: "无法加载像素图标目录"
                         )
                     )

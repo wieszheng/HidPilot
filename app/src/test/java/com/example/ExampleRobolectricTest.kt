@@ -8,7 +8,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.LametricRepository
 import com.example.data.NciConverter
@@ -148,6 +152,10 @@ class ExampleRobolectricTest {
         val pillBoundsBefore = composeRule.onNodeWithTag("toolbar_device_pill").fetchSemanticsNode().boundsInWindow
         val gearBoundsBefore = composeRule.onNodeWithTag("toolbar_gear_button").fetchSemanticsNode().boundsInWindow
 
+        // Scroll back to top so bottom navigation bar reappears before switching tab
+        composeRule.onNodeWithTag("overview_lazy_list").performScrollToIndex(0)
+        composeRule.waitForIdle()
+
         // Navigate to 社区页 (Pearl Satin 像素图标库, without old NCI2 card or LaMetric copy)
         composeRule.onNodeWithTag("tab_display").performClick()
         composeRule.waitForIdle()
@@ -179,5 +187,78 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("skip_to_home_button").performScrollTo().performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("toolbar_device_pill").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w360dp-h640dp")
+    fun `bottom navigation bar hides when scrolling down and reappears when scrolling back to top`() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runCatching {
+                composeRule.onNodeWithTag("floating_bottom_tab_bar").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
+
+        // Open community tab and wait for first streaming batch to populate
+        composeRule.onNodeWithTag("tab_display").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            runCatching {
+                composeRule.onNodeWithTag("community_loaded_count_badge").fetchSemanticsNode()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertExists()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertDoesNotExist()
+
+        // Scrolling less than ~1 screen keeps the bottom bar visible
+        composeRule.onNodeWithTag("community_lazy_list").performTouchInput {
+            swipeUp(startY = bottom * 0.72f, endY = bottom * 0.28f, durationMillis = 450)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertExists()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertDoesNotExist()
+
+        // Scroll past 1.4+ screens -> bottom bar smoothly hides, scroll-to-top appears
+        repeat(4) {
+            composeRule.onNodeWithTag("community_lazy_list").performTouchInput {
+                swipeUp(startY = bottom * 0.85f, endY = bottom * 0.15f, durationMillis = 150)
+            }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertDoesNotExist()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertExists()
+
+        // Slight upward scroll while still deep in the list -> remains hidden until reaching top
+        composeRule.onNodeWithTag("community_lazy_list").performTouchInput {
+            swipeDown(startY = bottom * 0.45f, endY = bottom * 0.55f, durationMillis = 400)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertDoesNotExist()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertExists()
+
+        // Tap scroll-to-top button -> returns to top, hides itself, and restores bottom bar
+        composeRule.onNodeWithTag("scroll_to_top_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("lametric_search_input").assertExists()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertExists()
+
+        // Scroll past 1.4+ screens again, then manually swipe back to top -> bottom bar reappears
+        repeat(4) {
+            composeRule.onNodeWithTag("community_lazy_list").performTouchInput {
+                swipeUp(startY = bottom * 0.85f, endY = bottom * 0.15f, durationMillis = 150)
+            }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertDoesNotExist()
+        repeat(10) {
+            composeRule.onNodeWithTag("community_lazy_list").performTouchInput {
+                swipeDown(startY = bottom * 0.15f, endY = bottom * 0.90f, durationMillis = 140)
+            }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithTag("floating_bottom_tab_bar").assertExists()
+        composeRule.onNodeWithTag("scroll_to_top_button").assertDoesNotExist()
     }
 }

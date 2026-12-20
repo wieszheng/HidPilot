@@ -177,6 +177,15 @@ class LametricRepository(context: Context) {
     @Volatile
     private var cachedCatalog: List<LametricCatalogItem>? = null
 
+    private data class FilteredCatalogCache(
+        val query: String,
+        val typeFilter: LametricTypeFilter,
+        val items: List<LametricCatalogItem>
+    )
+
+    @Volatile
+    private var cachedFiltered: FilteredCatalogCache? = null
+
     @Volatile
     private var cachedIndexBytes: ByteArray? = null
 
@@ -216,6 +225,7 @@ class LametricRepository(context: Context) {
 
                 cachedStats = stats
                 cachedCatalog = catalog
+                cachedFiltered = null
                 stats to catalog
             }
         }
@@ -228,31 +238,42 @@ class LametricRepository(context: Context) {
         pageSize: Int = 36
     ): LametricSearchPage = withContext(Dispatchers.Default) {
         val (stats, catalog) = ensureLoaded()
-        val typeFiltered = when (typeFilter) {
-            LametricTypeFilter.ALL -> catalog
-            LametricTypeFilter.GIF -> catalog.filter { it.isGif }
-            LametricTypeFilter.PNG -> catalog.filter { !it.isGif }
-        }
         val qNorm = query.trim().lowercase().removePrefix("#")
-        val filtered = if (qNorm.isEmpty()) {
-            typeFiltered
+        val existingCache = cachedFiltered
+        val filtered = if (
+            existingCache != null &&
+            existingCache.query == qNorm &&
+            existingCache.typeFilter == typeFilter
+        ) {
+            existingCache.items
         } else {
-            val isNumeric = qNorm.all { it.isDigit() }
-            val exact = ArrayList<LametricCatalogItem>()
-            val others = ArrayList<LametricCatalogItem>()
-            for (item in typeFiltered) {
-                val idStr = item.id.toString()
-                if (isNumeric && idStr == qNorm) {
-                    exact += item
-                } else if (
-                    idStr.contains(qNorm) ||
-                    item.title.lowercase().contains(qNorm) ||
-                    (item.category?.lowercase()?.contains(qNorm) == true)
-                ) {
-                    others += item
-                }
+            val typeFiltered = when (typeFilter) {
+                LametricTypeFilter.ALL -> catalog
+                LametricTypeFilter.GIF -> catalog.filter { it.isGif }
+                LametricTypeFilter.PNG -> catalog.filter { !it.isGif }
             }
-            if (exact.isNotEmpty()) exact + others else others
+            val computed = if (qNorm.isEmpty()) {
+                typeFiltered
+            } else {
+                val isNumeric = qNorm.all { it.isDigit() }
+                val exact = ArrayList<LametricCatalogItem>()
+                val others = ArrayList<LametricCatalogItem>()
+                for (item in typeFiltered) {
+                    val idStr = item.id.toString()
+                    if (isNumeric && idStr == qNorm) {
+                        exact += item
+                    } else if (
+                        idStr.contains(qNorm) ||
+                        item.title.lowercase().contains(qNorm) ||
+                        (item.category?.lowercase()?.contains(qNorm) == true)
+                    ) {
+                        others += item
+                    }
+                }
+                if (exact.isNotEmpty()) exact + others else others
+            }
+            cachedFiltered = FilteredCatalogCache(qNorm, typeFilter, computed)
+            computed
         }
 
         val total = filtered.size
@@ -268,7 +289,7 @@ class LametricRepository(context: Context) {
             page = safePage,
             pageSize = safePageSize,
             totalPages = totalPages,
-            items = if (start < end) filtered.subList(start, end) else emptyList()
+            items = if (start < end) ArrayList(filtered.subList(start, end)) else emptyList()
         )
     }
 

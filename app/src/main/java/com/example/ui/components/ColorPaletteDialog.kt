@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,22 +45,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.theme.LocalCuckooTokens
-import com.example.ui.theme.MatrixBg
 import com.example.ui.theme.SplineSansMonoFontFamily
 import kotlin.math.roundToInt
-
-private val CuratedLedPalette = listOf(
-    "#FFB000", "#FF5A36", "#FF3B6B", "#FF8A00", "#FACC15", "#FFFFFF",
-    "#2ED47A", "#10B981", "#38BDF8", "#3B82F6", "#8B5CF6", "#E879F9"
-)
 
 @Composable
 fun ColorPaletteDialog(
@@ -112,7 +102,6 @@ fun ColorPaletteDialog(
         if (hexText.isBlank()) Color.White
         else parseHexToColorOrNull(hexText) ?: Color(AndroidColor.HSVToColor(floatArrayOf(hue, sat, value)))
     }
-    val activeHexDisplay = if (hexText.isBlank()) "默认白 (#FFFFFF)" else formatColorToHex(activeColor)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -147,7 +136,7 @@ fun ColorPaletteDialog(
                             color = tokens.label
                         )
                         Text(
-                            text = "点按或拖动色域盘，实时预览点阵字色",
+                            text = "点按或拖动色域盘，或输入 HEX 色值",
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.secondaryLabel
                         )
@@ -176,44 +165,6 @@ fun ColorPaletteDialog(
                         .verticalScroll(bodyScrollState),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                // Pure-black LED Matrix live color preview
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MatrixBg)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "21:06  12/15",
-                        fontFamily = SplineSansMonoFontFamily,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        color = activeColor
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(activeColor)
-                                .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-                        )
-                        Text(
-                            text = activeHexDisplay,
-                            fontFamily = SplineSansMonoFontFamily,
-                            fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.86f)
-                        )
-                    }
-                }
-
                 // 2D Hue x Saturation interactive color board
                 val spectrumHueStops = remember {
                     listOf(
@@ -229,7 +180,7 @@ fun ColorPaletteDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(124.dp)
+                        .height(156.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .border(1.dp, tokens.borderHairline, RoundedCornerShape(16.dp))
                         .testTag("color_palette_board")
@@ -309,41 +260,19 @@ fun ColorPaletteDialog(
                     )
                 }
 
-                // 12 Curated LED Swatches (6x2)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CuratedLedPalette.chunked(6).forEach { rowHexes ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            rowHexes.forEach { hex ->
-                                val c = parseHexToColorOrNull(hex) ?: Color.White
-                                val isSelected = hexText.equals(hex, ignoreCase = true)
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(c)
-                                        .border(
-                                            width = if (isSelected) 2.5.dp else 0.9.dp,
-                                            color = if (isSelected) tokens.accent else tokens.borderHairline,
-                                            shape = CircleShape
-                                        )
-                                        .clickable { updateFromHexString(hex) }
-                                        .semantics { contentDescription = "调色板预设 $hex" }
-                                        .testTag("palette_swatch_$hex")
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // Hex Input Field
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(activeColor)
+                            .border(1.dp, tokens.borderHairline, CircleShape)
+                    )
                     Text(
                         text = "HEX",
                         fontFamily = SplineSansMonoFontFamily,

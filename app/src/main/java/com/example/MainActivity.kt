@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -35,9 +36,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -48,14 +51,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -143,6 +156,7 @@ private fun CuckooNavShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var showAppsSortSheet by remember { mutableStateOf(false) }
+    var selectedAppsName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { CuckooTab.entries.size })
     val coroutineScope = rememberCoroutineScope()
@@ -158,8 +172,85 @@ private fun CuckooNavShell(
         null
     }
 
+    val tabAtTop = remember { mutableStateMapOf<Int, Boolean>() }
+    val scrollToTopTriggers = remember { mutableStateMapOf<Int, Int>() }
+    var overviewUnsavedBarVisible by remember { mutableStateOf(false) }
+    var isBottomBarHiddenByScroll by remember { mutableStateOf(false) }
+    var pagerHeightPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val fallbackHideDepthPx = with(density) { 960.dp.toPx() }
+    val hideDepthThresholdPx = if (pagerHeightPx > 0) pagerHeightPx * 1.4f else fallbackHideDepthPx
+    val resumeHideSlopPx = with(density) { 16.dp.toPx() }
+    val tabScrollDepthPx = remember { FloatArray(CuckooTab.entries.size) }
+    val recentDownwardPx = remember { FloatArray(1) }
+    val currentPageState = rememberUpdatedState(pagerState.currentPage)
+    val hideDepthThresholdState = rememberUpdatedState(hideDepthThresholdPx)
+
+    fun triggerScrollToTop(page: Int) {
+        recentDownwardPx[0] = 0f
+        scrollToTopTriggers[page] = (scrollToTopTriggers[page] ?: 0) + 1
+    }
+
+    fun handleTabAtTopChanged(page: Int, atTop: Boolean) {
+        tabAtTop[page] = atTop
+        if (atTop && page in tabScrollDepthPx.indices) {
+            tabScrollDepthPx[page] = 0f
+            if (page == currentPageState.value) {
+                recentDownwardPx[0] = 0f
+                isBottomBarHiddenByScroll = false
+            }
+        }
+    }
+
+    val bottomBarNestedScrollConnection = remember(resumeHideSlopPx) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val page = currentPageState.value.coerceIn(0, tabScrollDepthPx.lastIndex)
+                if (consumed.y != 0f) {
+                    tabScrollDepthPx[page] = (tabScrollDepthPx[page] - consumed.y).coerceAtLeast(0f)
+                }
+                if (consumed.y < -0.5f) {
+                    recentDownwardPx[0] += -consumed.y
+                    if (tabScrollDepthPx[page] >= hideDepthThresholdState.value &&
+                        recentDownwardPx[0] >= resumeHideSlopPx
+                    ) {
+                        isBottomBarHiddenByScroll = true
+                    }
+                } else if (consumed.y > 0.5f) {
+                    recentDownwardPx[0] = 0f
+                }
+                if (available.y > 0.5f && consumed.y >= 0f) {
+                    tabScrollDepthPx[page] = 0f
+                    recentDownwardPx[0] = 0f
+                    isBottomBarHiddenByScroll = false
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
+    LaunchedEffect(pagerState.currentPage, currentRoute) {
+        recentDownwardPx[0] = 0f
+        isBottomBarHiddenByScroll = false
+    }
+
+    val isBottomBarVisible = selectedTab != null && !isBottomBarHiddenByScroll
+    val isCurrentTabAtTop = tabAtTop[pagerState.currentPage] ?: true
+    val showScrollToTopButton = selectedTab != null &&
+        !showAppsSortSheet &&
+        !isCurrentTabAtTop &&
+        isBottomBarHiddenByScroll
+
     fun navigateToRootTab(tab: CuckooTab) {
         coroutineScope.launch {
+            if (currentRoute == CuckooRoutes.OVERVIEW && pagerState.currentPage == tab.ordinal) {
+                triggerScrollToTop(tab.ordinal)
+                return@launch
+            }
             if (currentRoute != CuckooRoutes.OVERVIEW) {
                 navController.popBackStack(CuckooRoutes.OVERVIEW, inclusive = false)
             }
@@ -277,13 +368,20 @@ private fun CuckooNavShell(
                     state = pagerState,
                     beyondViewportPageCount = 3,
                     userScrollEnabled = !showAppsSortSheet,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged { pagerHeightPx = it.height }
+                        .nestedScroll(bottomBarNestedScrollConnection)
                 ) { page ->
                     when (page) {
                         0 -> OverviewScreen(
                             uiState = uiState,
                             templates = templates,
                             isScreenVisible = isAtRootPager && pagerState.currentPage == 0,
+                            isBottomBarVisible = isBottomBarVisible,
+                            scrollToTopTrigger = scrollToTopTriggers[0] ?: 0,
+                            onScrollAtTopChanged = { atTop -> handleTabAtTopChanged(0, atTop) },
+                            onUnsavedBarVisibleChanged = { overviewUnsavedBarVisible = it },
                             onVisibleChanged = { viewModel.setOverviewVisible(it) },
                             onDevicePillClick = { navController.navigate(CuckooRoutes.DISCOVERY) },
                             onGearClick = { navController.navigate(CuckooRoutes.SETTINGS) },
@@ -334,19 +432,28 @@ private fun CuckooNavShell(
                             onSearchLametric = { q, filter, p ->
                                 viewModel.searchLametricIcons(q, filter, p)
                             },
+                            onLoadMoreLametric = { viewModel.loadMoreLametricIcons() },
                             loadLametricFrames = { id, w, h ->
                                 viewModel.loadLametricPreviewFrames(id, w, h)
                             },
                             onUploadLametricIcon = { id, name, w, h, onDone ->
                                 viewModel.uploadLametricIcon(id, name, w, h, onUploaded = onDone)
-                            }
+                            },
+                            scrollToTopTrigger = scrollToTopTriggers[1] ?: 0,
+                            onScrollAtTopChanged = { atTop -> handleTabAtTopChanged(1, atTop) }
                         )
 
                         2 -> AppsListScreen(
                             uiState = uiState,
+                            isScreenVisible = isAtRootPager && pagerState.currentPage == 2,
+                            persistedSelectedAppName = selectedAppsName,
+                            onSelectedAppNameChange = { selectedAppsName = it },
+                            scrollToTopTrigger = scrollToTopTriggers[2] ?: 0,
+                            onScrollAtTopChanged = { atTop -> handleTabAtTopChanged(2, atTop) },
                             onDevicePillClick = { navController.navigate(CuckooRoutes.DISCOVERY) },
                             onGearClick = { navController.navigate(CuckooRoutes.SETTINGS) },
                             onOpenAppDetail = { appName ->
+                                selectedAppsName = appName
                                 navController.navigate(CuckooRoutes.appDetail(appName))
                             },
                             onActivateAppNow = { name -> viewModel.activateAppNow(name) },
@@ -380,6 +487,8 @@ private fun CuckooNavShell(
                         else -> NotificationsScreen(
                             uiState = uiState,
                             isScreenVisible = isAtRootPager && pagerState.currentPage == 3,
+                            scrollToTopTrigger = scrollToTopTriggers[3] ?: 0,
+                            onScrollAtTopChanged = { atTop -> handleTabAtTopChanged(3, atTop) },
                             onNotificationsVisibleChanged = { viewModel.setNotificationsVisible(it) },
                             onDevicePillClick = { navController.navigate(CuckooRoutes.DISCOVERY) },
                             onGearClick = { navController.navigate(CuckooRoutes.SETTINGS) },
@@ -595,16 +704,73 @@ private fun CuckooNavShell(
         }
 
         AnimatedVisibility(
-            visible = selectedTab != null,
-            enter = slideInVertically(tween(240, easing = pearlEaseOut)) { it } + fadeIn(tween(200)),
-            exit = slideOutVertically(tween(180, easing = pearlEaseIn)) { it } + fadeOut(tween(150)),
+            visible = isBottomBarVisible,
+            enter = slideInVertically(tween(260, easing = pearlEaseOut)) { it + it / 4 } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(250, easing = pearlEaseIn)) { it + it / 4 } + fadeOut(tween(190)),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             FloatingCapsuleTabBar(
                 selectedTab = selectedTab ?: CuckooTab.OVERVIEW,
                 onSelectTab = ::navigateToRootTab,
-                pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction,
+                modifier = Modifier.testTag("floating_bottom_tab_bar")
             )
+        }
+
+        val scrollToTopBottomPadding by animateDpAsState(
+            targetValue = if (selectedTab == CuckooTab.OVERVIEW && overviewUnsavedBarVisible) 76.dp else 14.dp,
+            animationSpec = tween(220, easing = pearlEaseOut),
+            label = "scrollToTopBottomPadding"
+        )
+        AnimatedVisibility(
+            visible = showScrollToTopButton,
+            enter = fadeIn(tween(200, easing = pearlEaseOut)) +
+                scaleIn(initialScale = 0.80f, animationSpec = tween(220, easing = pearlEaseOut)) +
+                slideInVertically(tween(220, easing = pearlEaseOut)) { it / 2 },
+            exit = fadeOut(tween(150, easing = pearlEaseIn)) +
+                scaleOut(targetScale = 0.80f, animationSpec = tween(180, easing = pearlEaseIn)) +
+                slideOutVertically(tween(180, easing = pearlEaseIn)) { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = scrollToTopBottomPadding)
+        ) {
+            val tokens = LocalCuckooTokens.current
+            val topInteraction = remember { MutableInteractionSource() }
+            val topPressed by topInteraction.collectIsPressedAsState()
+            val topScale by animateFloatAsState(
+                targetValue = if (topPressed) 0.92f else 1f,
+                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                label = "scrollToTopBtnScale"
+            )
+            Surface(
+                shape = CircleShape,
+                color = tokens.tabBarBg,
+                shadowElevation = if (tokens.opaqueCards) 0.dp else 8.dp,
+                modifier = Modifier
+                    .size(48.dp)
+                    .graphicsLayer {
+                        scaleX = topScale
+                        scaleY = topScale
+                    }
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = topInteraction,
+                        indication = null
+                    ) {
+                        triggerScrollToTop(pagerState.currentPage)
+                    }
+                    .testTag("scroll_to_top_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.VerticalAlignTop,
+                        contentDescription = "返回顶部",
+                        tint = tokens.label,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
         }
 
         AppsSortModalOverlay(
@@ -617,6 +783,11 @@ private fun CuckooNavShell(
             onSaveSort = { ordered -> viewModel.saveAppOrderAndEnabled(ordered) }
         )
 
+        val toastBottomPadding by animateDpAsState(
+            targetValue = if (isBottomBarVisible || showScrollToTopButton) 74.dp else 20.dp,
+            animationSpec = tween(220, easing = pearlEaseOut),
+            label = "toastBottomPadding"
+        )
         AnimatedVisibility(
             visible = uiState.toastMessage != null,
             enter = fadeIn(),
@@ -624,7 +795,7 @@ private fun CuckooNavShell(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = if (selectedTab != null) 74.dp else 20.dp, start = 24.dp, end = 24.dp)
+                .padding(bottom = toastBottomPadding, start = 24.dp, end = 24.dp)
         ) {
             val tokens = LocalCuckooTokens.current
             Surface(

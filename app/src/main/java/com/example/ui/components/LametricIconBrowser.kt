@@ -1,11 +1,20 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -419,20 +430,42 @@ fun LametricDetailUploadDialog(
 ) {
     val tokens = LocalCuckooTokens.current
     var targetWidth by remember(item.id) { mutableIntStateOf(8) }
-    var frames by remember(item.id, targetWidth) { mutableStateOf<List<NciRawFrame>?>(null) }
+    val framesByWidth = remember(item.id) { mutableStateMapOf<Int, List<NciRawFrame>>() }
+    val failedWidths = remember(item.id) { mutableStateMapOf<Int, Boolean>() }
     var isPlaying by remember(item.id) { mutableStateOf(true) }
     var iconName by remember(item.id) { mutableStateOf(suggestIconName(item)) }
 
     LaunchedEffect(item.id, targetWidth) {
-        frames = null
-        frames = loadFrames(item.id, targetWidth, 8)
-    }
-
-    val previewBuild = remember(frames, targetWidth) {
-        frames?.let {
-            runCatching { NciConverter.buildNci2(it, width = targetWidth, height = 8) }.getOrNull()
+        if (framesByWidth[targetWidth] == null) {
+            failedWidths.remove(targetWidth)
+            val loaded = loadFrames(item.id, targetWidth, 8)
+            if (loaded != null) {
+                framesByWidth[targetWidth] = loaded
+            } else {
+                failedWidths[targetWidth] = true
+            }
+        }
+        val otherWidth = if (targetWidth == 8) 32 else 8
+        if (framesByWidth[otherWidth] == null && failedWidths[otherWidth] != true) {
+            val prefetched = loadFrames(item.id, otherWidth, 8)
+            if (prefetched != null) {
+                framesByWidth[otherWidth] = prefetched
+            }
         }
     }
+
+    val frames = framesByWidth[targetWidth]
+    val build8 = remember(framesByWidth[8]) {
+        framesByWidth[8]?.let {
+            runCatching { NciConverter.buildNci2(it, width = 8, height = 8) }.getOrNull()
+        }
+    }
+    val build32 = remember(framesByWidth[32]) {
+        framesByWidth[32]?.let {
+            runCatching { NciConverter.buildNci2(it, width = 32, height = 8) }.getOrNull()
+        }
+    }
+    val previewBuild = if (targetWidth == 32) build32 else build8
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -442,7 +475,8 @@ fun LametricDetailUploadDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .widthIn(max = 420.dp),
+                .widthIn(max = 420.dp)
+                .testTag("lametric_detail_dialog"),
             shape = RoundedCornerShape(24.dp),
             color = tokens.bgMid,
             border = if (tokens.glassStroke.alpha > 0f) BorderStroke(1.dp, tokens.glassStroke) else null,
@@ -501,33 +535,55 @@ fun LametricDetailUploadDialog(
                     }
                 }
 
-                // Pure-Black LED Dot-Matrix Preview Stage
-                Box(
+                // Pure-Black LED Dot-Matrix Preview Stage (fixed height to prevent dialog jump)
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(136.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(MatrixBg)
-                        .padding(vertical = 14.dp, horizontal = 12.dp),
+                        .testTag("lametric_preview_stage"),
                     contentAlignment = Alignment.Center
                 ) {
+                    val morphSpec = remember {
+                        spring<Dp>(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    }
+                    val squareSize = 116.dp
+                    val maxWideWidth = (maxWidth - 28.dp).coerceAtLeast(160.dp)
+                    val wideHeight = ((maxWideWidth - 10.dp) / 4f + 10.dp).coerceIn(56.dp, 68.dp)
+                    val wideWidth = ((wideHeight - 10.dp) * 4f + 10.dp).coerceAtMost(maxWideWidth)
+                    val animatedWidth by animateDpAsState(
+                        targetValue = if (targetWidth == 32) wideWidth else squareSize,
+                        animationSpec = morphSpec,
+                        label = "previewMatrixWidth"
+                    )
+                    val animatedHeight by animateDpAsState(
+                        targetValue = if (targetWidth == 32) wideHeight else squareSize,
+                        animationSpec = morphSpec,
+                        label = "previewMatrixHeight"
+                    )
+
                     Box(
-                        modifier = Modifier.height(if (targetWidth == 32) 70.dp else 112.dp),
+                        modifier = Modifier.size(width = animatedWidth, height = animatedHeight),
                         contentAlignment = Alignment.Center
                     ) {
-                        LametricMatrixCanvas(
-                            frames = frames,
-                            width = targetWidth,
-                            height = 8,
-                            animate = isPlaying,
-                            modifier = if (targetWidth == 32) {
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(70.dp)
-                            } else {
-                                Modifier.size(112.dp)
-                            }
-                        )
-                        if (frames == null) {
+                        Crossfade(
+                            targetState = targetWidth,
+                            animationSpec = tween(180),
+                            label = "previewMatrixCrossfade"
+                        ) { w ->
+                            LametricMatrixCanvas(
+                                frames = framesByWidth[w],
+                                width = w,
+                                height = 8,
+                                animate = isPlaying,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        if (frames == null && failedWidths[targetWidth] != true) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
@@ -536,21 +592,35 @@ fun LametricDetailUploadDialog(
                         }
                     }
 
-                    if ((frames?.size ?: 0) > 1) {
+                    val isAnimatedIcon = (frames?.size ?: framesByWidth.values.firstOrNull()?.size ?: 0) > 1
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isAnimatedIcon,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(150)),
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    ) {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.BottomEnd)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f))
                                 .clickable { isPlaying = !isPlaying }
-                                .padding(6.dp)
+                                .padding(end = 8.dp, bottom = 6.dp),
+                            contentAlignment = Alignment.BottomEnd
                         ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                                contentDescription = if (isPlaying) "暂停动画" else "播放动画",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                                    contentDescription = if (isPlaying) "暂停动画" else "播放动画",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -562,25 +632,32 @@ fun LametricDetailUploadDialog(
                     onSelect = { idx -> targetWidth = if (idx == 1) 32 else 8 }
                 )
 
-                val metaLine = previewBuild?.let { built ->
-                    val sizeText = if (built.bytes.size >= 1024) {
-                        String.format("%.1f KB", built.bytes.size / 1024f)
-                    } else {
-                        "${built.bytes.size} B"
+                val metaLine = when {
+                    previewBuild != null -> {
+                        val sizeText = if (previewBuild.bytes.size >= 1024) {
+                            String.format("%.1f KB", previewBuild.bytes.size / 1024f)
+                        } else {
+                            "${previewBuild.bytes.size} B"
+                        }
+                        val frameText = if (previewBuild.frameCount > 1) {
+                            val ms = if (previewBuild.hasVarTime) "动态帧率" else "${if (previewBuild.headerFrameMs == 0) 200 else previewBuild.headerFrameMs}ms/帧"
+                            "${previewBuild.frameCount} 帧 · $ms"
+                        } else {
+                            "单帧静图"
+                        }
+                        "${previewBuild.width}×${previewBuild.height} 点阵 · $frameText · 约 $sizeText"
                     }
-                    val frameText = if (built.frameCount > 1) {
-                        val ms = if (built.hasVarTime) "动态帧率" else "${if (built.headerFrameMs == 0) 200 else built.headerFrameMs}ms/帧"
-                        "${built.frameCount} 帧 · $ms"
-                    } else {
-                        "单帧静图"
-                    }
-                    "${built.width}×${built.height} 点阵 · $frameText · 约 $sizeText"
-                } ?: "正在生成点阵预览…"
+                    failedWidths[targetWidth] == true -> "${targetWidth}×8 点阵 · 预览加载失败"
+                    else -> "${targetWidth}×8 点阵 · 正在生成预览…"
+                }
 
                 Text(
                     text = metaLine,
                     style = MaterialTheme.typography.bodySmall,
-                    color = tokens.secondaryLabel
+                    color = tokens.secondaryLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("lametric_detail_meta")
                 )
 
                 // Icon Name Input
@@ -627,7 +704,9 @@ fun LametricDetailUploadDialog(
                         enabled = isOnline && !isWriting && frames != null && iconName.trim().isNotBlank(),
                         loading = isWriting,
                         onClick = { onUpload(item.id, iconName.trim(), targetWidth, 8) },
-                        modifier = Modifier.weight(1.4f)
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .testTag("lametric_detail_confirm_button")
                     )
                 }
             }

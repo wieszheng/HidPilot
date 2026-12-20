@@ -49,18 +49,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,7 +91,6 @@ import com.example.ui.components.LametricPickerDialog
 import com.example.ui.components.parseHexToColorOrNull
 import com.example.ui.theme.LocalCuckooTokens
 import com.example.ui.theme.SplineSansMonoFontFamily
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -114,18 +117,36 @@ fun AppsListScreen(
     onSearchLametric: (String, LametricTypeFilter, Int) -> Unit = { _, _, _ -> },
     loadLametricFrames: suspend (id: Int, w: Int, h: Int) -> List<NciRawFrame>? = { _, _, _ -> null },
     onUploadLametricIcon: (id: Int, name: String, w: Int, h: Int, onDone: (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
-    onOpenSortSheet: (() -> Unit)? = null
+    onOpenSortSheet: (() -> Unit)? = null,
+    isScreenVisible: Boolean = true,
+    persistedSelectedAppName: String? = null,
+    onSelectedAppNameChange: ((String) -> Unit)? = null,
+    scrollToTopTrigger: Int = 0,
+    onScrollAtTopChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalCuckooTokens.current
     val isOnline = uiState.connectionState == DeviceConnectionState.CONNECTED
-    val coroutineScope = rememberCoroutineScope()
 
-    var selectedAppName by remember {
-        mutableStateOf(
-            uiState.apps.firstOrNull { it.isActive }?.name
-                ?: uiState.apps.firstOrNull()?.name
-                ?: "Time"
-        )
+    val defaultAppName = uiState.apps.firstOrNull { it.isActive }?.name
+        ?: uiState.apps.firstOrNull()?.name
+        ?: "Time"
+    var localSelectedAppName by rememberSaveable { mutableStateOf<String?>(null) }
+    val isValidSelection: (String) -> Boolean = { name ->
+        name == "Timer" || uiState.apps.isEmpty() || uiState.apps.any { it.name == name }
+    }
+    val validPersisted = persistedSelectedAppName?.takeIf(isValidSelection)
+    val validLocal = localSelectedAppName?.takeIf(isValidSelection)
+    val selectedAppName = validPersisted ?: validLocal ?: defaultAppName
+    var scrollRequestNonce by remember { mutableIntStateOf(0) }
+    val selectApp: (String) -> Unit = { name ->
+        localSelectedAppName = name
+        onSelectedAppNameChange?.invoke(name)
+    }
+
+    LaunchedEffect(isScreenVisible, uiState.apps.isNotEmpty(), validPersisted, validLocal, defaultAppName) {
+        if (isScreenVisible && uiState.apps.isNotEmpty() && validPersisted == null && validLocal == null) {
+            selectApp(defaultAppName)
+        }
     }
 
     val currentSlot = remember(uiState.apps, selectedAppName) {
@@ -197,7 +218,101 @@ fun AppsListScreen(
         uiState.apps + AppSlot(name = "Timer", description = "独立模态页", enabled = true)
     }
     val capsuleScrollState = rememberLazyListState()
+    val capsuleOrderKey = remember(capsuleItems) { capsuleItems.map { it.name } }
+    var hasSyncedInitialScroll by remember { mutableStateOf(false) }
+    var lastScrolledAppName by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedAppName, capsuleOrderKey, isScreenVisible, scrollRequestNonce) {
+        val targetIndex = capsuleItems.indexOfFirst { it.name == selectedAppName }
+        if (targetIndex < 0) return@LaunchedEffect
+        if (!isScreenVisible && hasSyncedInitialScroll) return@LaunchedEffect
+
+        var attempts = 0
+        while (capsuleScrollState.layoutInfo.viewportSize.width == 0 && attempts < 10) {
+            withFrameNanos {}
+            attempts++
+        }
+        val initialLayout = capsuleScrollState.layoutInfo
+        val viewportWidth = (initialLayout.viewportSize.width -
+            initialLayout.beforeContentPadding -
+            initialLayout.afterContentPadding).coerceAtLeast(0)
+        if (viewportWidth == 0) {
+            if (isScreenVisible) {
+                capsuleScrollState.scrollToItem(targetIndex)
+                hasSyncedInitialScroll = true
+                lastScrolledAppName = selectedAppName
+            }
+            return@LaunchedEffect
+        }
+
+        val selectionChanged = hasSyncedInitialScroll && lastScrolledAppName != selectedAppName
+        val visibleItem = initialLayout.visibleItemsInfo.firstOrNull { it.index == targetIndex }
+        val isFullyVisible = visibleItem != null &&
+            visibleItem.offset >= 0 &&
+            visibleItem.offset + visibleItem.size <= viewportWidth
+
+        if (!isFullyVisible || selectionChanged) {
+            val estimatedOffset = if (visibleItem != null) {
+                -((viewportWidth - visibleItem.size) / 2).coerceAtLeast(0)
+            } else {
+                -(viewportWidth / 3)
+            }
+            if (!hasSyncedInitialScroll || !isScreenVisible) {
+                capsuleScrollState.scrollToItem(targetIndex, estimatedOffset)
+                if (visibleItem == null) {
+                    withFrameNanos {}
+                    val updatedLayout = capsuleScrollState.layoutInfo
+                    val measured = updatedLayout.visibleItemsInfo.firstOrNull { it.index == targetIndex }
+                    if (measured != null) {
+                        val updatedWidth = (updatedLayout.viewportSize.width -
+                            updatedLayout.beforeContentPadding -
+                            updatedLayout.afterContentPadding).coerceAtLeast(0)
+                        val centeredOffset = -((updatedWidth - measured.size) / 2).coerceAtLeast(0)
+                        capsuleScrollState.scrollToItem(targetIndex, centeredOffset)
+                    }
+                }
+            } else {
+                capsuleScrollState.animateScrollToItem(targetIndex, estimatedOffset)
+                if (visibleItem == null) {
+                    withFrameNanos {}
+                    val updatedLayout = capsuleScrollState.layoutInfo
+                    val measured = updatedLayout.visibleItemsInfo.firstOrNull { it.index == targetIndex }
+                    if (measured != null) {
+                        val updatedWidth = (updatedLayout.viewportSize.width -
+                            updatedLayout.beforeContentPadding -
+                            updatedLayout.afterContentPadding).coerceAtLeast(0)
+                        val nowFullyVisible = measured.offset >= 0 &&
+                            measured.offset + measured.size <= updatedWidth
+                        if (!nowFullyVisible) {
+                            val centeredOffset = -((updatedWidth - measured.size) / 2).coerceAtLeast(0)
+                            capsuleScrollState.animateScrollToItem(targetIndex, centeredOffset)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (isScreenVisible) {
+            hasSyncedInitialScroll = true
+        }
+        lastScrolledAppName = selectedAppName
+    }
+
     val scrollState = rememberScrollState()
+    val topThresholdPx = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val isAtTop by remember(scrollState, topThresholdPx) {
+        derivedStateOf { scrollState.value <= topThresholdPx }
+    }
+    LaunchedEffect(isAtTop) {
+        onScrollAtTopChanged(isAtTop)
+    }
+    var handledScrollToTop by remember { mutableIntStateOf(scrollToTopTrigger) }
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger != handledScrollToTop) {
+            handledScrollToTop = scrollToTopTrigger
+            scrollState.animateScrollTo(0)
+        }
+    }
     val enabledCount = remember(uiState.apps) { uiState.apps.count { it.enabled } }
     val customIconCount = remember(uiState.icons) { uiState.icons.count { !it.builtin } }
     val builtinIconCount = remember(uiState.icons) { uiState.icons.count { it.builtin } }
@@ -261,7 +376,7 @@ fun AppsListScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
-                    itemsIndexed(capsuleItems, key = { _, item -> item.name }) { index, item ->
+                    itemsIndexed(capsuleItems, key = { _, item -> item.name }) { _, item ->
                         val isSelected = selectedAppName == item.name
                         val isTimer = item.name == "Timer"
                         val pillShape = RoundedCornerShape(999.dp)
@@ -297,10 +412,8 @@ fun AppsListScreen(
                                 .clip(pillShape)
                                 .clickable {
                                     guardMessage = null
-                                    selectedAppName = item.name
-                                    coroutineScope.launch {
-                                        capsuleScrollState.animateScrollToItem(index)
-                                    }
+                                    selectApp(item.name)
+                                    scrollRequestNonce++
                                 }
                                 .testTag("app_pill_${item.name}"),
                             shape = pillShape,
@@ -492,11 +605,12 @@ fun AppsListScreen(
                         }
                         Row(
                             modifier = Modifier
+                                .height(28.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(tokens.glassElevated)
                                 .border(0.8.dp, tokens.borderHairline, RoundedCornerShape(999.dp))
                                 .clickable { showIconPickerDialog = true }
-                                .padding(start = 11.dp, end = 7.dp, top = 5.dp, bottom = 5.dp)
+                                .padding(start = 11.dp, end = 7.dp)
                                 .testTag("apps_bound_icon_pill"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -534,19 +648,22 @@ fun AppsListScreen(
                         if (currentSlot.isActive) {
                             Box(
                                 modifier = Modifier
+                                    .height(28.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(tokens.green.copy(alpha = 0.14f))
-                                    .padding(horizontal = 11.dp, vertical = 5.dp)
+                                    .padding(horizontal = 11.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "当前显示中",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = tokens.green
+                                    color = tokens.green,
+                                    maxLines = 1
                                 )
                             }
                         } else {
-                            IosTonalButton(
+                            CompactRowActionPill(
                                 text = "立即显示",
                                 enabled = isOnline && !uiState.isWriting,
                                 onClick = { onActivateAppNow(selectedAppName) },
@@ -1378,6 +1495,35 @@ private fun dateFormatHint(fmt: String): String = when (fmt) {
 }
 
 @Composable
+private fun CompactRowActionPill(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalCuckooTokens.current
+    val shape = RoundedCornerShape(999.dp)
+    Box(
+        modifier = modifier
+            .height(28.dp)
+            .clip(shape)
+            .background(if (enabled) tokens.glassElevated else tokens.glassRecessed)
+            .border(0.8.dp, tokens.borderHairline, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (enabled) tokens.label else tokens.tertiaryLabel,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
 private fun CapsuleModePill(
     label: String,
     selected: Boolean,
@@ -1577,7 +1723,7 @@ fun AppDetailScreen(
                                     color = tokens.secondaryLabel
                                 )
                             }
-                            IosTonalButton(
+                            CompactRowActionPill(
                                 text = "立即显示",
                                 enabled = isOnline,
                                 onClick = { onActivateNow(appName) },

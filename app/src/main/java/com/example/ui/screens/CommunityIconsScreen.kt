@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -43,8 +44,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,7 +85,6 @@ import com.example.ui.components.IosSegmentedControl
 import com.example.ui.components.LametricDetailUploadDialog
 import com.example.ui.components.LametricGridRow
 import com.example.ui.components.LametricMatrixCanvas
-import com.example.ui.components.LametricPaginationCard
 import com.example.ui.components.MiniIconThumbnail
 import com.example.ui.theme.LocalCuckooTokens
 import com.example.ui.theme.MatrixAmber
@@ -119,20 +122,85 @@ fun CommunityIconsScreen(
     onGearClick: () -> Unit,
     onEnsureLametricLoaded: () -> Unit = {},
     onSearchLametric: (String, LametricTypeFilter, Int) -> Unit = { _, _, _ -> },
+    onLoadMoreLametric: () -> Unit = {},
     loadLametricFrames: suspend (id: Int, w: Int, h: Int) -> List<NciRawFrame>? = { _, _, _ -> null },
-    onUploadLametricIcon: (id: Int, name: String, w: Int, h: Int, onDone: (String) -> Unit) -> Unit = { _, _, _, _, _ -> }
+    onUploadLametricIcon: (id: Int, name: String, w: Int, h: Int, onDone: (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
+    scrollToTopTrigger: Int = 0,
+    onScrollAtTopChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalCuckooTokens.current
     val isOnline = uiState.connectionState == DeviceConnectionState.CONNECTED
     var selectedLametricItem by remember { mutableStateOf<LametricCatalogItem?>(null) }
+    val listState = rememberLazyListState()
+    val topThresholdPx = with(LocalDensity.current) { 8.dp.roundToPx() }
 
     LaunchedEffect(Unit) {
         onEnsureLametricLoaded()
     }
 
     val lametric = uiState.lametric
+    val chunkedRows = remember(lametric.items) {
+        lametric.items.distinctBy { it.id }.chunked(3)
+    }
+
+    var lastQuery by remember { mutableStateOf(lametric.query) }
+    var lastFilter by remember { mutableStateOf(lametric.typeFilter) }
+    LaunchedEffect(lametric.query, lametric.typeFilter) {
+        if (lametric.query != lastQuery || lametric.typeFilter != lastFilter) {
+            lastQuery = lametric.query
+            lastFilter = lametric.typeFilter
+            if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+                listState.scrollToItem(0)
+            }
+        }
+    }
+
+    val isAtTop by remember(listState, topThresholdPx) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset <= topThresholdPx
+        }
+    }
+    LaunchedEffect(isAtTop) {
+        onScrollAtTopChanged(isAtTop)
+    }
+    var handledScrollToTop by remember { mutableIntStateOf(scrollToTopTrigger) }
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger != handledScrollToTop) {
+            handledScrollToTop = scrollToTopTrigger
+            if (listState.firstVisibleItemIndex > 8) {
+                listState.scrollToItem(8)
+            }
+            listState.animateScrollToItem(0)
+        }
+    }
+
+    val shouldLoadMore by remember(
+        listState,
+        lametric.hasMore,
+        lametric.isLoading,
+        lametric.isLoadingMore,
+        lametric.error
+    ) {
+        derivedStateOf {
+            if (!lametric.hasMore || lametric.isLoading || lametric.isLoadingMore || lametric.error != null) {
+                false
+            } else {
+                val layoutInfo = listState.layoutInfo
+                val totalItems = layoutInfo.totalItemsCount
+                val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                totalItems > 0 && lastVisibleIndex >= totalItems - 4
+            }
+        }
+    }
+    LaunchedEffect(shouldLoadMore, lametric.page, lametric.items.size) {
+        if (shouldLoadMore) {
+            onLoadMoreLametric()
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .testTag("community_lazy_list"),
@@ -159,7 +227,7 @@ fun CommunityIconsScreen(
                         query = lametric.query,
                         isLoading = lametric.isLoading,
                         onQueryChange = { onSearchLametric(it, lametric.typeFilter, 1) },
-                        onRefresh = { onSearchLametric(lametric.query, lametric.typeFilter, lametric.page) }
+                        onRefresh = { onSearchLametric(lametric.query, lametric.typeFilter, 1) }
                     )
 
                     LazyRow(
@@ -227,7 +295,7 @@ fun CommunityIconsScreen(
             }
 
             // 2. Featured Community Pixel Pack Showcase (4-column dark LED preview card)
-            if (lametric.query.isBlank() && lametric.typeFilter == LametricTypeFilter.ALL && lametric.page == 1 && lametric.ready) {
+            if (lametric.query.isBlank() && lametric.typeFilter == LametricTypeFilter.ALL && lametric.ready) {
                 item {
                     FeaturedPixelIconsCard(
                         totalIcons = lametric.stats.totalIcons,
@@ -247,14 +315,17 @@ fun CommunityIconsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "像素图标库",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = tokens.label
+                            color = tokens.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -264,7 +335,9 @@ fun CommunityIconsScreen(
                                 text = "匹配 ${lametric.totalMatched} 项",
                                 fontFamily = SplineSansMonoFontFamily,
                                 fontSize = 11.sp,
-                                color = tokens.secondaryLabel
+                                color = tokens.secondaryLabel,
+                                maxLines = 1,
+                                softWrap = false
                             )
                             Box(
                                 modifier = Modifier
@@ -274,10 +347,17 @@ fun CommunityIconsScreen(
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "${lametric.page}/${lametric.totalPages}",
+                                    text = if (lametric.totalMatched > 0) {
+                                        "${lametric.items.size}/${lametric.totalMatched}"
+                                    } else {
+                                        "0"
+                                    },
                                     fontFamily = SplineSansMonoFontFamily,
                                     fontSize = 11.sp,
-                                    color = tokens.label
+                                    color = tokens.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.testTag("community_loaded_count_badge")
                                 )
                             }
                         }
@@ -317,7 +397,7 @@ fun CommunityIconsScreen(
                 }
             } else {
                 items(
-                    items = lametric.items.chunked(3),
+                    items = chunkedRows,
                     key = { row -> "lm_row_" + row.joinToString("_") { it.id.toString() } }
                 ) { rowItems ->
                     LametricGridRow(
@@ -327,12 +407,13 @@ fun CommunityIconsScreen(
                     )
                 }
 
-                item {
-                    LametricPaginationCard(
-                        page = lametric.page,
-                        totalPages = lametric.totalPages,
-                        onPrev = { onSearchLametric(lametric.query, lametric.typeFilter, lametric.page - 1) },
-                        onNext = { onSearchLametric(lametric.query, lametric.typeFilter, lametric.page + 1) }
+                item(key = "community_stream_footer") {
+                    CommunityStreamFooter(
+                        loadedCount = lametric.items.size,
+                        hasMore = lametric.hasMore,
+                        isLoadingMore = lametric.isLoadingMore || lametric.isLoading,
+                        hasError = !lametric.error.isNullOrBlank(),
+                        onRetry = onLoadMoreLametric
                     )
                 }
             }
@@ -351,6 +432,82 @@ fun CommunityIconsScreen(
             },
             onDismiss = { selectedLametricItem = null }
         )
+    }
+}
+
+@Composable
+private fun CommunityStreamFooter(
+    loadedCount: Int,
+    hasMore: Boolean,
+    isLoadingMore: Boolean,
+    hasError: Boolean,
+    onRetry: () -> Unit
+) {
+    val tokens = LocalCuckooTokens.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            isLoadingMore -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("community_load_more_loading")
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(15.dp),
+                        strokeWidth = 2.dp,
+                        color = tokens.accent
+                    )
+                    Text(
+                        text = "正在加载更多图标…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.secondaryLabel
+                    )
+                }
+            }
+
+            hasError -> {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = tokens.glassElevated,
+                    border = if (tokens.glassStroke.alpha > 0f) BorderStroke(1.dp, tokens.glassStroke) else null,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onRetry)
+                        .testTag("community_load_more_retry")
+                ) {
+                    Text(
+                        text = "加载失败，点击重试",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = tokens.label,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
+
+            hasMore -> {
+                Text(
+                    text = "继续下滑加载更多",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.tertiaryLabel,
+                    modifier = Modifier.testTag("community_load_more_hint")
+                )
+            }
+
+            else -> {
+                Text(
+                    text = "已加载全部 $loadedCount 枚像素图标",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.tertiaryLabel,
+                    modifier = Modifier.testTag("community_load_more_end")
+                )
+            }
+        }
     }
 }
 

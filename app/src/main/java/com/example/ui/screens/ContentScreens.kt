@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,7 +71,9 @@ fun NotificationsScreen(
     onSendNotification: (String, String, Int, Boolean, String, String?, Boolean) -> Unit,
     onCloseActiveNotification: () -> Unit,
     onClearQueue: (String?) -> Unit,
-    isScreenVisible: Boolean = true
+    isScreenVisible: Boolean = true,
+    scrollToTopTrigger: Int = 0,
+    onScrollAtTopChanged: (Boolean) -> Unit = {}
 ) {
     val isOnline = uiState.connectionState == DeviceConnectionState.CONNECTED
 
@@ -85,7 +90,9 @@ fun NotificationsScreen(
         onDevicePillClick = onDevicePillClick,
         onSendNotification = onSendNotification,
         onCloseActiveNotification = onCloseActiveNotification,
-        onClearQueue = onClearQueue
+        onClearQueue = onClearQueue,
+        scrollToTopTrigger = scrollToTopTrigger,
+        onScrollAtTopChanged = onScrollAtTopChanged
     )
 }
 
@@ -140,7 +147,9 @@ private fun NotificationsSection(
     onDevicePillClick: () -> Unit,
     onSendNotification: (String, String, Int, Boolean, String, String?, Boolean) -> Unit,
     onCloseActiveNotification: () -> Unit,
-    onClearQueue: (String?) -> Unit
+    onClearQueue: (String?) -> Unit,
+    scrollToTopTrigger: Int = 0,
+    onScrollAtTopChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalCuckooTokens.current
     var text by remember { mutableStateOf("") }
@@ -154,8 +163,30 @@ private fun NotificationsSection(
 
     val bytesCount = text.toByteArray(Charsets.UTF_8).size
     val queueFull = uiState.notifications.queue.size >= uiState.notifications.maxQueueSize
+    val listState = rememberLazyListState()
+    val topThresholdPx = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val isAtTop by remember(listState, topThresholdPx) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset <= topThresholdPx
+        }
+    }
+    LaunchedEffect(isAtTop) {
+        onScrollAtTopChanged(isAtTop)
+    }
+    var handledScrollToTop by remember { mutableIntStateOf(scrollToTopTrigger) }
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger != handledScrollToTop) {
+            handledScrollToTop = scrollToTopTrigger
+            if (listState.firstVisibleItemIndex > 6) {
+                listState.scrollToItem(6)
+            }
+            listState.animateScrollToItem(0)
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(tokens.cardGap)

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -110,7 +114,11 @@ fun OverviewScreen(
     onSendTemplate: (NotificationTemplate) -> Unit,
     onOpenCustomNotification: () -> Unit,
     onPatchDisplay: (Map<String, Any?>, (Boolean, String?) -> Unit) -> Unit = { _, cb -> cb(true, null) },
-    isScreenVisible: Boolean = true
+    isScreenVisible: Boolean = true,
+    isBottomBarVisible: Boolean = true,
+    scrollToTopTrigger: Int = 0,
+    onScrollAtTopChanged: (Boolean) -> Unit = {},
+    onUnsavedBarVisibleChanged: (Boolean) -> Unit = {}
 ) {
     val tokens = LocalCuckooTokens.current
     val isOnline = uiState.connectionState == DeviceConnectionState.CONNECTED
@@ -202,8 +210,31 @@ fun OverviewScreen(
         }
     }
 
+    val listState = rememberLazyListState()
+    val topThresholdPx = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val isAtTop by remember(listState, topThresholdPx) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset <= topThresholdPx
+        }
+    }
+    LaunchedEffect(isAtTop) {
+        onScrollAtTopChanged(isAtTop)
+    }
+    var handledScrollToTop by remember { mutableIntStateOf(scrollToTopTrigger) }
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger != handledScrollToTop) {
+            handledScrollToTop = scrollToTopTrigger
+            if (listState.firstVisibleItemIndex > 6) {
+                listState.scrollToItem(6)
+            }
+            listState.animateScrollToItem(0)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("overview_lazy_list"),
@@ -509,34 +540,18 @@ fun OverviewScreen(
                         HorizontalDivider(color = tokens.separator, thickness = 0.8.dp)
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = "自动亮度 (LDR)",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
-                                    color = tokens.label
-                                )
-                                Text(
-                                    text = "ldrRaw ${cfg.ldrRaw} · 暗 $ldrAdcDark / 亮 $ldrAdcBright",
-                                    fontFamily = SplineSansMonoFontFamily,
-                                    fontSize = 11.sp,
-                                    color = tokens.secondaryLabel
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                IosTonalButton(
-                                    text = "两点校准",
-                                    enabled = isOnline,
-                                    onClick = { showCalibrateDialog = true },
-                                    modifier = Modifier.testTag("ldr_calibrate_button")
+                                    color = tokens.label,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 IosSwitch(
                                     checked = autoBrightness,
@@ -545,8 +560,53 @@ fun OverviewScreen(
                                     contentDesc = "自动亮度开关"
                                 )
                             }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ldrRaw ${cfg.ldrRaw} · 暗 $ldrAdcDark / 亮 $ldrAdcBright",
+                                    fontFamily = SplineSansMonoFontFamily,
+                                    fontSize = 11.sp,
+                                    color = tokens.secondaryLabel,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(if (isOnline) tokens.glassElevated else tokens.glassRecessed)
+                                        .border(0.8.dp, tokens.borderHairline, RoundedCornerShape(999.dp))
+                                        .clickable(enabled = isOnline) { showCalibrateDialog = true }
+                                        .padding(start = 11.dp, end = 7.dp)
+                                        .testTag("ldr_calibrate_button"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "两点校准",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isOnline) tokens.label else tokens.tertiaryLabel,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                        contentDescription = "打开两点校准",
+                                        tint = if (isOnline) tokens.secondaryLabel else tokens.tertiaryLabel,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
 
+                        Spacer(modifier = Modifier.height(10.dp))
+                        HorizontalDivider(color = tokens.separator, thickness = 0.8.dp)
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Row(
@@ -1021,8 +1081,17 @@ fun OverviewScreen(
                 }
             }
 
+        val hasUnsavedBar = isOnline && dirtyMap.isNotEmpty()
+        LaunchedEffect(hasUnsavedBar) {
+            onUnsavedBarVisibleChanged(hasUnsavedBar)
+        }
+        val saveBarBottomPadding by animateDpAsState(
+            targetValue = if (isBottomBarVisible) 72.dp else 14.dp,
+            animationSpec = tween(220),
+            label = "overviewSaveBarBottomPadding"
+        )
         AnimatedVisibility(
-            visible = isOnline && dirtyMap.isNotEmpty(),
+            visible = hasUnsavedBar,
             enter = slideInVertically(tween(240)) { it / 2 } + fadeIn(tween(200)),
             exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160)),
             modifier = Modifier
@@ -1030,7 +1099,7 @@ fun OverviewScreen(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 72.dp)
+                .padding(bottom = saveBarBottomPadding)
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
